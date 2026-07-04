@@ -1,55 +1,57 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { Toaster } from "sonner";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import Layout from "./components/Layout";
+import Landing from "./pages/Landing";
+import Auth from "./pages/Auth";
+import Feed from "./pages/Feed";
+import Requests from "./pages/Requests";
+import CreateListing from "./pages/CreateListing";
+import CreateRequest from "./pages/CreateRequest";
+import ListingDetail from "./pages/ListingDetail";
+import RequestDetail from "./pages/RequestDetail";
+import Profile from "./pages/Profile";
+import UserProfile from "./pages/UserProfile";
+import Leaderboard from "./pages/Leaderboard";
+import Donate from "./pages/Donate";
+import About from "./pages/About";
+import Inbox from "./pages/Inbox";
+import "./App.css";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+function RequireAuth() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-[#5C665C]">Loading…</div>;
+  if (!user) return <Navigate to="/auth" replace />;
+  return <Outlet />;
+}
 
 function App() {
   return (
-    <div className="App">
+    <AuthProvider>
       <BrowserRouter>
+        <Toaster position="top-center" richColors />
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route element={<Layout />}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/feed" element={<Feed />} />
+            <Route path="/requests" element={<Requests />} />
+            <Route path="/listings/:id" element={<ListingDetail />} />
+            <Route path="/requests/:id" element={<RequestDetail />} />
+            <Route path="/users/:id" element={<UserProfile />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/donate" element={<Donate />} />
+            <Route path="/about" element={<About />} />
+            <Route element={<RequireAuth />}>
+              <Route path="/create/listing" element={<CreateListing />} />
+              <Route path="/create/request" element={<CreateRequest />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/inbox" element={<Inbox />} />
+            </Route>
           </Route>
         </Routes>
       </BrowserRouter>
-    </div>
+    </AuthProvider>
   );
 }
 
