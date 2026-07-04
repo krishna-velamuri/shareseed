@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import Avatar from "../components/Avatar";
 import { Trophy, Leaf, Sparkles, Crown } from "lucide-react";
 
 function monthOptions() {
@@ -29,11 +30,12 @@ export default function Leaderboard() {
       .finally(() => setLoading(false));
   }, [month]);
 
-  const rankColor = (r) =>
-    r === 1 ? "bg-[#C05A3C] text-[#F9F6F0]"
-    : r === 2 ? "bg-[#3A5A40] text-[#F9F6F0]"
-    : r === 3 ? "bg-[#1E3F20] text-[#F9F6F0]"
-    : "bg-[#F9F6F0] text-[#3A5A40] border border-[#E1D8CD]";
+  const rankBadge = (r) => {
+    if (r === 1) return "bg-[#C05A3C] text-[#F9F6F0] border-[#C05A3C]";
+    if (r === 2) return "bg-[#3A5A40] text-[#F9F6F0] border-[#3A5A40]";
+    if (r === 3) return "bg-[#1E3F20] text-[#F9F6F0] border-[#1E3F20]";
+    return "bg-[#F9F6F0] text-[#3A5A40] border-[#E1D8CD]";
+  };
 
   return (
     <div className="pt-6 max-w-3xl mx-auto">
@@ -71,28 +73,51 @@ export default function Leaderboard() {
           <div className="text-sm text-[#5C665C] mt-2">Be the first — share a seed today.</div>
         </div>
       ) : (
-        <div className="space-y-2" data-testid="leaderboard-list">
-          {data.leaders.map((l) => (
-            <Link
-              key={l.user_id}
-              to={`/users/${l.user_id}`}
-              data-testid={`lb-row-${l.rank}`}
-              className="flex items-center gap-4 p-4 bg-[#F2EBE3] border border-[#E1D8CD] rounded-2xl hover:border-[#3A5A40] transition-all"
-            >
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-heading text-lg font-semibold ${rankColor(l.rank)}`}>
-                {l.rank === 1 ? <Crown size={18} /> : l.rank}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-heading text-lg text-[#1E3F20] font-medium truncate">{l.user.name || "Seed keeper"}</div>
-                <div className="text-xs text-[#5C665C] flex flex-wrap items-center gap-3">
-                  <span>{l.total_listings} listings</span>
-                  {l.native_count > 0 && <span className="flex items-center gap-1"><Leaf size={11} /> {l.native_count} native</span>}
-                  {l.rare_count > 0 && <span className="flex items-center gap-1"><Sparkles size={11} /> {l.rare_count} rare</span>}
+        <div className="space-y-3" data-testid="leaderboard-list">
+          {data.leaders.map((l) => {
+            const isTop3 = l.rank <= 3;
+            return (
+              <Link
+                key={l.user_id}
+                to={`/users/${l.user_id}`}
+                data-testid={`lb-row-${l.rank}`}
+                className={`flex items-center gap-4 p-4 rounded-2xl transition-all border ${
+                  isTop3
+                    ? "bg-[#F9F6F0] border-[#C05A3C]/40 hover:border-[#C05A3C]"
+                    : "bg-[#F2EBE3] border-[#E1D8CD] hover:border-[#3A5A40]"
+                }`}
+              >
+                <div className="relative shrink-0">
+                  <Avatar
+                    user={l.user}
+                    size={isTop3 ? 64 : 52}
+                    testId={`lb-avatar-${l.rank}`}
+                    className={isTop3 ? "ring-2 ring-offset-2 ring-offset-[#F9F6F0] ring-[#C05A3C]/60" : ""}
+                  />
+                  <div className={`absolute -bottom-1 -right-1 min-w-[24px] h-6 px-1.5 rounded-full border-2 border-[#F9F6F0] flex items-center justify-center font-heading text-xs font-bold ${rankBadge(l.rank)}`}>
+                    {l.rank === 1 ? <Crown size={12} /> : l.rank}
+                  </div>
                 </div>
-              </div>
-              <div className="font-heading text-2xl text-[#C05A3C] font-semibold">{l.score}</div>
-            </Link>
-          ))}
+                <div className="flex-1 min-w-0">
+                  <div className="font-heading text-lg text-[#1E3F20] font-medium truncate">
+                    {l.user.name || "Seed keeper"}
+                  </div>
+                  {l.user.place && (
+                    <div className="text-xs text-[#5C665C] truncate mb-1">{l.user.place}</div>
+                  )}
+                  <div className="text-xs text-[#5C665C] flex flex-wrap items-center gap-3">
+                    <span>{l.total_listings} listing{l.total_listings !== 1 ? "s" : ""}</span>
+                    {l.native_count > 0 && <span className="flex items-center gap-1 text-[#3A5A40]"><Leaf size={11} /> {l.native_count} native</span>}
+                    {l.rare_count > 0 && <span className="flex items-center gap-1 text-[#C05A3C]"><Sparkles size={11} /> {l.rare_count} rare</span>}
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="font-heading text-3xl text-[#C05A3C] font-semibold leading-none">{l.score}</div>
+                  <div className="text-[10px] uppercase tracking-widest text-[#5C665C] font-bold mt-1">points</div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

@@ -6,6 +6,8 @@ import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "../components/ui/dialog";
+import Avatar from "../components/Avatar";
+import Comments from "../components/Comments";
 import { ArrowLeft, MapPin, Sprout, Leaf, Sparkles, MessageCircle, Package, Trash2, CheckCircle2 } from "lucide-react";
 
 const KIND_LABEL = { donate: "Donate", share: "Swap", sell: "For sale" };
@@ -105,9 +107,7 @@ export default function ListingDetail() {
           <div className="rounded-2xl bg-[#F2EBE3] border border-[#E1D8CD] p-5 mb-6">
             <div className="text-xs uppercase tracking-widest text-[#5C665C] font-bold mb-3">Shared by</div>
             <Link to={`/users/${listing.user_id}`} className="flex items-center gap-3 hover:opacity-80" data-testid="ld-user-link">
-              <div className="w-12 h-12 rounded-full bg-[#1E3F20] text-[#F9F6F0] flex items-center justify-center font-heading text-xl">
-                {(u.name || "S").charAt(0).toUpperCase()}
-              </div>
+              <Avatar user={u} size={48} />
               <div>
                 <div className="font-heading text-lg text-[#1E3F20] font-medium">{u.name || "Seed keeper"}</div>
                 {u.place && <div className="text-xs text-[#5C665C] flex items-center gap-1"><MapPin size={11} /> {u.place}</div>}
@@ -155,6 +155,9 @@ export default function ListingDetail() {
           </div>
         </div>
       </div>
+
+      {/* Public comment thread */}
+      <Comments kind="listing" itemId={listing.id} />
     </div>
   );
 }

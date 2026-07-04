@@ -189,6 +189,20 @@ class MessageCreate(BaseModel):
     message: str
 
 
+class Comment(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    listing_id: Optional[str] = None
+    request_id: Optional[str] = None
+    user_id: str
+    text: str
+    created_at: str = Field(default_factory=now_iso)
+
+
+class CommentCreate(BaseModel):
+    text: str
+
+
 # ---------- Auth ----------
 bearer = HTTPBearer(auto_error=False)
 
@@ -563,6 +577,68 @@ async def inbox(user: dict = Depends(get_current_user)):
         sender = await db.users.find_one({"id": d["from_user_id"]}, {"_id": 0, "mobile": 0})
         d["from_user"] = sender or {}
     return docs
+
+
+# ---------- Comments (public thread on listing/request) ----------
+async def _enrich_comment(doc: dict) -> dict:
+    u = await db.users.find_one({"id": doc["user_id"]}, {"_id": 0, "mobile": 0})
+    doc["user"] = u or {}
+    return doc
+
+
+@api.get("/listings/{listing_id}/comments")
+async def list_listing_comments(listing_id: str):
+    docs = await db.comments.find({"listing_id": listing_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
+    for d in docs:
+        await _enrich_comment(d)
+    return docs
+
+
+@api.post("/listings/{listing_id}/comments")
+async def add_listing_comment(listing_id: str, body: CommentCreate, user: dict = Depends(get_current_user)):
+    if not body.text.strip():
+        raise HTTPException(status_code=400, detail="Comment cannot be empty")
+    listing = await db.listings.find_one({"id": listing_id})
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    c = Comment(listing_id=listing_id, user_id=user["id"], text=body.text.strip())
+    await db.comments.insert_one(c.model_dump())
+    doc = c.model_dump()
+    await _enrich_comment(doc)
+    return doc
+
+
+@api.get("/requests/{req_id}/comments")
+async def list_request_comments(req_id: str):
+    docs = await db.comments.find({"request_id": req_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
+    for d in docs:
+        await _enrich_comment(d)
+    return docs
+
+
+@api.post("/requests/{req_id}/comments")
+async def add_request_comment(req_id: str, body: CommentCreate, user: dict = Depends(get_current_user)):
+    if not body.text.strip():
+        raise HTTPException(status_code=400, detail="Comment cannot be empty")
+    r = await db.seed_requests.find_one({"id": req_id})
+    if not r:
+        raise HTTPException(status_code=404, detail="Request not found")
+    c = Comment(request_id=req_id, user_id=user["id"], text=body.text.strip())
+    await db.comments.insert_one(c.model_dump())
+    doc = c.model_dump()
+    await _enrich_comment(doc)
+    return doc
+
+
+@api.delete("/comments/{comment_id}")
+async def delete_comment(comment_id: str, user: dict = Depends(get_current_user)):
+    doc = await db.comments.find_one({"id": comment_id})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Not found")
+    if doc["user_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Not your comment")
+    await db.comments.delete_one({"id": comment_id})
+    return {"success": True}
 
 
 # ---------- Leaderboard ----------

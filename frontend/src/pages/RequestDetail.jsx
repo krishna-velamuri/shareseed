@@ -6,6 +6,8 @@ import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "../components/ui/dialog";
+import Avatar from "../components/Avatar";
+import Comments from "../components/Comments";
 import { ArrowLeft, MapPin, MessageCircle, Package, Trash2, CheckCircle2 } from "lucide-react";
 
 export default function RequestDetail() {
@@ -73,9 +75,7 @@ export default function RequestDetail() {
       <div className="rounded-2xl bg-[#F2EBE3] border border-[#E1D8CD] p-5 mb-6">
         <div className="text-xs uppercase tracking-widest text-[#5C665C] font-bold mb-3">Requested by</div>
         <Link to={`/users/${req.user_id}`} className="flex items-center gap-3" data-testid="rd-user-link">
-          <div className="w-12 h-12 rounded-full bg-[#C05A3C] text-[#F9F6F0] flex items-center justify-center font-heading text-xl">
-            {(u.name || "S").charAt(0).toUpperCase()}
-          </div>
+          <Avatar user={u} size={48} />
           <div>
             <div className="font-heading text-lg text-[#1E3F20]">{u.name || "Seeker"}</div>
             {u.place && <div className="text-xs text-[#5C665C] flex items-center gap-1"><MapPin size={11} /> {u.place}</div>}
@@ -107,6 +107,9 @@ export default function RequestDetail() {
           <Button variant="outline" onClick={del} data-testid="rd-delete-btn" className="rounded-full border-[#C05A3C] text-[#C05A3C] gap-2"><Trash2 size={16} /> Delete</Button>
         )}
       </div>
+
+      {/* Public comment thread */}
+      <Comments kind="request" itemId={req.id} />
     </div>
   );
 }

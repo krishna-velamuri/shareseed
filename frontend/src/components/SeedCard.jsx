@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { MapPin, Sprout, Leaf, Sparkles, Package } from "lucide-react";
+import Avatar from "./Avatar";
 import { fileUrl } from "../lib/api";
 
 const KIND_LABEL = { donate: "Donate", share: "Swap", sell: "For sale" };
@@ -64,9 +65,7 @@ export default function SeedCard({ listing }) {
           )}
         </div>
         <div className="mt-3 pt-3 border-t border-[#E1D8CD] flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-[#3A5A40] text-[#F9F6F0] text-xs flex items-center justify-center font-heading">
-            {(u.name || "S").charAt(0).toUpperCase()}
-          </div>
+          <Avatar user={u} size={28} />
           <div className="text-xs text-[#3A5A40] truncate">
             {u.name || "Seed keeper"} {u.place && <span className="text-[#5C665C]">· {u.place}</span>}
           </div>

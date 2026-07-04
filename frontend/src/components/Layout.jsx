@@ -1,7 +1,8 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Sprout, Home, Search, Trophy, Heart, User, Plus, LogOut, Menu, Mail, Info } from "lucide-react";
+import { Sprout, Search, Trophy, Heart, User, Plus, LogOut, Mail, Info } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "./ui/button";
+import Avatar from "./Avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -81,9 +82,9 @@ export default function Layout() {
                   <DropdownMenuTrigger asChild>
                     <button
                       data-testid="user-menu-trigger"
-                      className="w-10 h-10 rounded-full bg-[#3A5A40] text-[#F9F6F0] flex items-center justify-center font-heading text-lg hover:bg-[#1E3F20] transition-colors"
+                      className="rounded-full ring-2 ring-transparent hover:ring-[#3A5A40] transition-all"
                     >
-                      {(user.name || "S").charAt(0).toUpperCase()}
+                      <Avatar user={user} size={40} testId="header-avatar" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56 bg-[#F9F6F0] border-[#E1D8CD]">

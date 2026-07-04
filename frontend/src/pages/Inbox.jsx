@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import Avatar from "../components/Avatar";
 import { Inbox as InboxIcon, MessageCircle } from "lucide-react";
 
 export default function Inbox() {
@@ -28,9 +29,7 @@ export default function Inbox() {
           {items.map((m) => (
             <div key={m.id} data-testid={`msg-${m.id}`} className="bg-[#F2EBE3] border border-[#E1D8CD] rounded-2xl p-4">
               <div className="flex items-center gap-3 mb-2">
-                <div className="w-9 h-9 rounded-full bg-[#3A5A40] text-[#F9F6F0] flex items-center justify-center font-heading">
-                  {(m.from_user?.name || "S").charAt(0).toUpperCase()}
-                </div>
+                <Avatar user={m.from_user} size={36} />
                 <div>
                   <Link to={`/users/${m.from_user_id}`} className="font-heading text-[#1E3F20] hover:text-[#C05A3C]">
                     {m.from_user?.name || "Seed keeper"}

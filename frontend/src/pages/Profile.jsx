@@ -7,15 +7,17 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Label } from "../components/ui/label";
+import Avatar from "../components/Avatar";
 import SeedCard from "../components/SeedCard";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/ui/tabs";
-import { MapPin, Save } from "lucide-react";
+import { MapPin, Save, Camera } from "lucide-react";
 
 export default function Profile() {
   const { user, refreshUser, logout } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", place: "", bio: "" });
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [listings, setListings] = useState([]);
   const [requests, setRequests] = useState([]);
 
@@ -35,17 +37,49 @@ export default function Profile() {
     finally { setSaving(false); }
   };
 
+  const uploadAvatar = async (file) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return toast.error("Choose an image file");
+    setUploadingAvatar(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await api.post("/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      await api.patch("/auth/me", { avatar_url: r.data.path });
+      await refreshUser();
+      toast.success("Photo updated");
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Upload failed");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   if (!user) return null;
 
   return (
     <div className="pt-6 max-w-3xl mx-auto">
       <div className="flex items-center gap-4 mb-8">
-        <div className="w-16 h-16 rounded-full bg-[#1E3F20] text-[#F9F6F0] flex items-center justify-center font-heading text-3xl">
-          {(user.name || "S").charAt(0).toUpperCase()}
-        </div>
+        <label className="relative cursor-pointer group" data-testid="pf-avatar-label">
+          <Avatar user={user} size={80} testId="pf-avatar" />
+          <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-[#F9F6F0]">
+            <Camera size={22} />
+          </div>
+          {uploadingAvatar && (
+            <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center text-[#F9F6F0] text-xs">…</div>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            data-testid="pf-avatar-input"
+            onChange={(e) => uploadAvatar(e.target.files?.[0])}
+          />
+        </label>
         <div>
           <h1 className="font-heading text-3xl md:text-4xl text-[#1E3F20] font-semibold">{user.name || "Seed Keeper"}</h1>
           <div className="text-sm text-[#5C665C] font-mono">{user.mobile}</div>
+          <div className="text-xs text-[#5C665C] mt-1">Tap avatar to change photo</div>
         </div>
       </div>
 

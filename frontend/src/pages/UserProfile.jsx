@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../lib/api";
+import Avatar from "../components/Avatar";
 import SeedCard from "../components/SeedCard";
 import { MapPin } from "lucide-react";
 
@@ -19,9 +20,7 @@ export default function UserProfile() {
   return (
     <div className="pt-6 max-w-3xl mx-auto">
       <div className="flex items-center gap-4 mb-8">
-        <div className="w-20 h-20 rounded-full bg-[#3A5A40] text-[#F9F6F0] flex items-center justify-center font-heading text-4xl">
-          {(u.name || "S").charAt(0).toUpperCase()}
-        </div>
+        <Avatar user={u} size={80} />
         <div>
           <h1 className="font-heading text-3xl md:text-4xl text-[#1E3F20] font-semibold">{u.name || "Seed keeper"}</h1>
           {u.place && <div className="text-sm text-[#5C665C] flex items-center gap-1 mt-1"><MapPin size={12} /> {u.place}</div>}
