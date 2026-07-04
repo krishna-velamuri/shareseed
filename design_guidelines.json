@@ -1,0 +1,95 @@
+{
+  "theme": "Light",
+  "archetype": "Organic & Earthy",
+  "typography": {
+    "heading_font": "Spectral",
+    "body_font": "Karla",
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-none font-semibold",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-snug font-medium",
+      "h3": "text-xl sm:text-2xl leading-snug font-medium",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-base leading-relaxed",
+      "small_label": "text-xs tracking-[0.2em] uppercase font-bold text-muted"
+    }
+  },
+  "colors": {
+    "css_variables": {
+      "--background": "40 33% 96%",
+      "--surface": "32 27% 92%",
+      "--primary": "124 35% 18%",
+      "--secondary": "131 22% 29%",
+      "--accent": "14 53% 49%",
+      "--text-main": "120 4% 11%",
+      "--text-muted": "120 5% 38%",
+      "--border": "33 24% 84%"
+    },
+    "hex_reference": {
+      "background": "#F9F6F0",
+      "surface": "#F2EBE3",
+      "primary": "#1E3F20",
+      "secondary": "#3A5A40",
+      "accent": "#C05A3C",
+      "text_main": "#1A1C1A",
+      "text_muted": "#5C665C",
+      "border": "#E1D8CD"
+    }
+  },
+  "layout_patterns": {
+    "general": {
+      "spacing": "Generous spacing. Use p-4 to p-8 on cards. Containers must have internal padding to prevent collision.",
+      "grid": "Bento-style organic grids. Use 1px borders instead of drop shadows to ground the UI physically."
+    },
+    "mobile_first": {
+      "bottom_nav": "Fixed at bottom. backdrop-blur-xl bg-[#F9F6F0]/80 border-t border-border. Clean, semantic icons.",
+      "sidebar_desktop": "On desktop, convert bottom nav to left sidebar.",
+      "cards": "rounded-2xl bg-surface border border-border. Image at top, padded content below."
+    },
+    "specific_pages": {
+      "hero": "Text-focused with organic overlay. Use Spectral for massive 'Heirloom & Native' heading.",
+      "leaderboard": "List layout. Avatars in circle, top 3 highlighted with terracotta/gold borders.",
+      "listing_detail": "Edge-to-edge image on mobile. Content below uses neumorphic/clay-like soft cards for donor info."
+    }
+  },
+  "component_rules": {
+    "buttons": "Pill-shaped (rounded-full). Primary action uses bg-primary text-white. Secondary uses bg-surface border border-border text-primary.",
+    "inputs": "rounded-xl bg-background border border-border text-base. Focus state: ring-2 ring-primary/50.",
+    "badges": "rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider. Rare/Native tags use bg-accent/10 text-accent.",
+    "icons": "@phosphor-icons/react (Duotone weight for high-end organic feel)"
+  },
+  "motion_and_interaction": {
+    "transitions": "transition-all duration-300 ease-in-out",
+    "hover_states": "Hover: bg-surface darkens slightly. Images: hover:scale-105 transform. Always set text color on hover.",
+    "focus_states": "ring-2 ring-primary ring-offset-2 ring-offset-background",
+    "microinteractions": "Gentle bounce on bottom nav active state."
+  },
+  "testing": {
+    "data_testid_strategy": "All interactive elements MUST have data-testid attributes. Kebab-case, role-based. Examples: 'login-mobile-input', 'seed-feed-filter-vegetable', 'create-listing-submit-button', 'donate-upi-button'."
+  },
+  "media": {
+    "image_urls": [
+      {
+        "url": "https://images.unsplash.com/photo-1759334640357-9bb4c019c7af?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwyfHxoZWlybG9vbSUyMHNlZWRzJTIwY2xvc2UlMjB1cHxlbnwwfHx8fDE3ODMxNDM0MDB8MA&ixlib=rb-4.1.0&q=85",
+        "category": "hero_background",
+        "description": "Close up of heirloom seed pods, used for the main hero or mission page."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzZ8MHwxfHNlYXJjaHwxfHxoYW5kcyUyMGhvbGRpbmclMjBzb2lsJTIwc2VlZGxpbmd8ZW58MHx8fHwxNzgzMTQzNDAwfDA&ixlib=rb-4.1.0&q=85",
+        "category": "empty_state",
+        "description": "Hands holding a seedling in soil. Ideal for 'No listings found' or 'Start your seed bank' calls to action."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1630441466350-d053acf63b22?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzd8MHwxfHNlYXJjaHwyfHxjb21tdW5pdHklMjBnYXJkZW4lMjBoYXJ2ZXN0aW5nfGVufDB8fHx8MTc4MzE0MzQwMHww&ixlib=rb-4.1.0&q=85",
+        "category": "community_mission",
+        "description": "Community garden during harvest. Use on the about/mission page."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Ensure all fonts are imported correctly from Google Fonts (Spectral and Karla).",
+    "Prioritize mobile-first bottom navigation for mobile viewports, converting to a sidebar on larger screens.",
+    "Use Phosphor icons for a premium, organic look.",
+    "Ensure the UPI payment flow on the Donate page links out correctly using intent URLs and displays a static QR code fallback.",
+    "Apply `data-testid` to all interactive components as per the testing rules."
+  ]
+}
