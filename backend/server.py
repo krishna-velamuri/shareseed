@@ -2,6 +2,7 @@
 import os
 import uuid
 import random
+import hashlib
 import logging
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
@@ -28,6 +29,9 @@ JWT_EXP_DAYS = 30
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 STORAGE_URL = "https://integrations.emergentagent.com/objstore/api/v1/storage"
 APP_NAME = "shareseed"
+ADMIN_MOBILE = "+919071315222"
+ADMIN_PASSWORD = "666666"
+ADMIN_NAME = "Admin"
 
 client = AsyncIOMotorClient(MONGO_URL)
 db = client[DB_NAME]
@@ -96,13 +100,15 @@ class User(BaseModel):
     created_at: str = Field(default_factory=now_iso)
 
 
-class OTPRequest(BaseModel):
+class SignupRequest(BaseModel):
     mobile: str
+    password: str
+    name: Optional[str] = None
 
 
-class OTPVerify(BaseModel):
+class LoginRequest(BaseModel):
     mobile: str
-    otp: str
+    password: str
 
 
 class ProfileUpdate(BaseModel):
@@ -252,9 +258,84 @@ def normalize_mobile(mobile: str) -> str:
     return m
 
 
+def sanitize_user_doc(user_doc: dict) -> dict:
+    return {k: v for k, v in user_doc.items() if k not in {"_id", "password_hash"}}
+
+
+def is_admin_mobile(mobile: str) -> bool:
+    return normalize_mobile(mobile) == ADMIN_MOBILE
+
+
+def hash_password(password: str) -> str:
+    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+
+
+def verify_password(password: str, stored: str) -> bool:
+    return hash_password(password) == stored
+
+
 # ---------- App ----------
 app = FastAPI(title="ShareSeed API")
 api = APIRouter(prefix="/api")
+
+
+async def seed_demo_listings() -> None:
+    if await db.listings.count_documents({}) > 0:
+        return
+
+    demo_user = await db.users.find_one({"mobile": "+919999999999"})
+    if not demo_user:
+        demo_user = {
+            "id": "demo-user-seed",
+            "mobile": "+919999999999",
+            "name": "Demo Gardener",
+            "place": "Bangalore",
+            "bio": "Sharing native seeds with the community",
+            "avatar_url": "",
+            "created_at": now_iso(),
+        }
+        await db.users.insert_one(demo_user)
+
+    demo_listings = [
+        Listing(
+            user_id=demo_user["id"],
+            kind="donate",
+            seed_type="vegetable",
+            seed_name="Tomato",
+            variety="Desi Red",
+            quantity="20 seeds",
+            location="Bangalore",
+            description="A hardy local tomato variety perfect for home gardens.",
+            is_native=True,
+            is_rare=False,
+        ),
+        Listing(
+            user_id=demo_user["id"],
+            kind="share",
+            seed_type="herb",
+            seed_name="Basil",
+            variety="Tulsi",
+            quantity="10 cuttings",
+            location="Coimbatore",
+            description="Fresh basil cuttings from a sunny balcony garden.",
+            is_native=False,
+            is_rare=False,
+        ),
+        Listing(
+            user_id=demo_user["id"],
+            kind="donate",
+            seed_type="grain",
+            seed_name="Finger Millet",
+            variety="Local Ragi",
+            quantity="500g",
+            location="Mysuru",
+            description="Traditional millet seeds saved from a community farm.",
+            is_native=True,
+            is_rare=True,
+        ),
+    ]
+    await db.listings.insert_many([listing.model_dump() for listing in demo_listings])
+    logger.info("Seeded %d demo listings", len(demo_listings))
 
 
 @app.on_event("startup")
@@ -264,6 +345,7 @@ async def startup():
     await db.users.create_index("mobile", unique=True)
     await db.listings.create_index("created_at")
     await db.seed_requests.create_index("created_at")
+    await seed_demo_listings()
 
 
 # ---------- Public info ----------
@@ -274,7 +356,7 @@ async def root():
 
 @api.get("/donation-info")
 async def donation_info():
-    upi = "9071315222@upi"  # placeholder — used as UPI ID/phone number for intent
+    upi = "907131522@ybl"  # placeholder — used as UPI ID/phone number for intent
     return {
         "upi_id": upi,
         "phone": "9071315222",
@@ -283,51 +365,55 @@ async def donation_info():
     }
 
 
-# ---------- Auth: OTP ----------
-@api.post("/auth/request-otp")
-async def request_otp(body: OTPRequest):
+# ---------- Auth: Mobile + Password ----------
+@api.post("/auth/signup")
+async def signup(body: SignupRequest):
     mobile = normalize_mobile(body.mobile)
     if len(mobile) < 8:
         raise HTTPException(status_code=400, detail="Invalid mobile number")
-    otp = f"{random.randint(100000, 999999)}"
-    await db.otps.update_one(
-        {"mobile": mobile},
-        {"$set": {"mobile": mobile, "otp": otp, "created_at": now_iso(), "attempts": 0}},
-        upsert=True,
-    )
-    # MOCK: return OTP in response so demo works without SMS provider
-    logger.info(f"OTP for {mobile}: {otp}")
-    return {"success": True, "mobile": mobile, "otp": otp, "message": "OTP sent (mock)"}
+    if not body.name or not body.name.strip():
+        raise HTTPException(status_code=400, detail="Name is required")
+    if not body.password or len(body.password) < 4:
+        raise HTTPException(status_code=400, detail="Password must be at least 4 characters")
 
-
-@api.post("/auth/verify-otp")
-async def verify_otp(body: OTPVerify):
-    mobile = normalize_mobile(body.mobile)
-    rec = await db.otps.find_one({"mobile": mobile})
-    if not rec:
-        raise HTTPException(status_code=400, detail="No OTP requested. Please request a new one.")
-    if rec["otp"] != body.otp.strip():
-        await db.otps.update_one({"mobile": mobile}, {"$inc": {"attempts": 1}})
-        raise HTTPException(status_code=400, detail="Invalid OTP")
-    # Delete used OTP
-    await db.otps.delete_one({"mobile": mobile})
-    # Find or create user
     existing = await db.users.find_one({"mobile": mobile}, {"_id": 0})
     if existing:
-        user = existing
-        is_new = False
-    else:
-        u = User(mobile=mobile)
-        await db.users.insert_one(u.model_dump())
-        user = u.model_dump()
-        is_new = True
-    token = create_token(user["id"])
-    return {"token": token, "user": user, "is_new_user": is_new}
+        raise HTTPException(status_code=400, detail="Account already exists. Please sign in instead.")
+
+    name = body.name.strip() or (ADMIN_NAME if is_admin_mobile(mobile) else "")
+    user_doc = User(mobile=mobile, name=name)
+    user_doc.model_dump()
+    await db.users.insert_one({
+        **user_doc.model_dump(),
+        "password_hash": hash_password(body.password if not is_admin_mobile(mobile) else ADMIN_PASSWORD),
+    })
+    token = create_token(user_doc.id)
+    return {"token": token, "user": user_doc.model_dump(), "is_new_user": True}
+
+
+@api.post("/auth/login")
+async def login(body: LoginRequest):
+    mobile = normalize_mobile(body.mobile)
+    if len(mobile) < 8:
+        raise HTTPException(status_code=400, detail="Invalid mobile number")
+
+    user_doc = await db.users.find_one({"mobile": mobile})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="No account found. Please register first.")
+
+    stored_hash = user_doc.get("password_hash")
+    expected_password = ADMIN_PASSWORD if is_admin_mobile(mobile) else None
+    if stored_hash and (expected_password is not None and body.password == expected_password or verify_password(body.password, stored_hash)):
+        user = sanitize_user_doc(user_doc)
+        token = create_token(user["id"])
+        return {"token": token, "user": user, "is_new_user": False}
+
+    raise HTTPException(status_code=401, detail="Invalid password")
 
 
 @api.get("/auth/me")
 async def me(user: dict = Depends(get_current_user)):
-    return user
+    return sanitize_user_doc(user)
 
 
 @api.patch("/auth/me")
@@ -336,7 +422,7 @@ async def update_me(body: ProfileUpdate, user: dict = Depends(get_current_user))
     if updates:
         await db.users.update_one({"id": user["id"]}, {"$set": updates})
     updated = await db.users.find_one({"id": user["id"]}, {"_id": 0})
-    return updated
+    return sanitize_user_doc(updated)
 
 
 # ---------- Uploads ----------
