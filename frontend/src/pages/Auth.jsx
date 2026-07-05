@@ -1,161 +1,153 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Sprout, ArrowRight, ArrowLeft } from "lucide-react";
+import { Sprout, ArrowRight, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "../components/ui/input-otp";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
 export default function Auth() {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [step, setStep] = useState("phone");
-  const [countryCode, setCountryCode] = useState("+91");
+  const [mode, setMode] = useState("signin");
   const [mobile, setMobile] = useState("");
-  const [otp, setOtp] = useState("");
-  const [devOtp, setDevOtp] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
-  const [fullMobile, setFullMobile] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
-  const requestOtp = async () => {
-    if (!mobile || mobile.length < 6) return toast.error("Enter a valid mobile number");
-    setLoading(true);
-    try {
-      const raw = `${countryCode}${mobile.replace(/\D/g, "")}`;
-      const r = await api.post("/auth/request-otp", { mobile: raw });
-      setFullMobile(r.data.mobile);
-      setDevOtp(r.data.otp || "");
-      setStep("otp");
-      toast.success(`OTP sent to ${r.data.mobile}`);
-    } catch (e) {
-      toast.error(e.response?.data?.detail || "Failed to send OTP");
-    } finally {
-      setLoading(false);
+  const submit = async () => {
+    const cleanedMobile = mobile.replace(/\D/g, "");
+    if (mode === "signup") {
+      if (!name.trim()) return toast.error("Enter your name");
+      if (cleanedMobile.length !== 10) return toast.error("Enter a valid 10-digit mobile number");
+      if (!password || password.length < 4) return toast.error("Password must be at least 4 characters");
+    } else {
+      if (cleanedMobile.length !== 10) return toast.error("Enter a valid 10-digit mobile number");
+      if (!password || password.length < 4) return toast.error("Password must be at least 4 characters");
     }
-  };
 
-  const verifyOtp = async () => {
-    if (otp.length !== 6) return toast.error("Enter 6-digit OTP");
     setLoading(true);
     try {
-      const r = await api.post("/auth/verify-otp", { mobile: fullMobile, otp });
+      const raw = `+91${cleanedMobile}`;
+      const endpoint = mode === "signin" ? "/auth/login" : "/auth/signup";
+      const payload = mode === "signin" ? { mobile: raw, password } : { mobile: raw, password, name: name.trim() };
+      const r = await api.post(endpoint, payload);
       login(r.data.token, r.data.user);
-      toast.success(r.data.is_new_user ? "Welcome to ShareSeed!" : "Welcome back!");
+      toast.success(mode === "signin" ? "Welcome back!" : "Account created!");
       navigate(r.data.is_new_user ? "/profile" : "/feed");
     } catch (e) {
-      toast.error(e.response?.data?.detail || "Invalid OTP");
+      const detail = e.response?.data?.detail || "Authentication failed";
+      if (mode === "signin" && detail.includes("No account found")) {
+        setMode("signup");
+        toast.error("No account found. Please create one.");
+      } else {
+        toast.error(detail);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F9F6F0] flex flex-col">
+    <div className="min-h-screen bg-[#F9F6F0] flex flex-col transition-colors duration-300 dark:bg-background dark:text-foreground">
       <div className="p-6 flex items-center gap-2">
-        <button onClick={() => navigate("/")} className="text-[#3A5A40] hover:text-[#1E3F20]" data-testid="auth-back-btn">
+        <button onClick={() => navigate("/")} className="text-[#3A5A40] hover:text-[#1E3F20] dark:text-muted-foreground dark:hover:text-foreground" data-testid="auth-back-btn">
           <ArrowLeft size={20} />
         </button>
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-full bg-[#1E3F20] text-[#F9F6F0] flex items-center justify-center">
             <Sprout size={16} />
           </div>
-          <div className="font-heading text-xl text-[#1E3F20] font-semibold">ShareSeed</div>
+          <div className="font-heading text-xl text-[#1E3F20] font-semibold dark:text-foreground">ShareSeed</div>
         </div>
       </div>
 
       <div className="flex-1 flex items-center justify-center px-6">
         <div className="w-full max-w-md">
-          {step === "phone" && (
-            <div>
-              <div className="text-xs uppercase tracking-[0.25em] font-bold text-[#C05A3C] mb-4">Sign in / Sign up</div>
-              <h1 className="font-heading text-4xl md:text-5xl text-[#1E3F20] font-semibold leading-tight mb-3">
-                Welcome, seed keeper.
-              </h1>
-              <p className="text-[#5C665C] mb-8">Enter your mobile number to continue. We'll send a 6-digit code.</p>
+          <div>
+            <div className="text-xs uppercase tracking-[0.25em] font-bold text-[#C05A3C] mb-4">Sign in / Sign up</div>
+            <h1 className="font-heading text-4xl md:text-5xl text-[#1E3F20] font-semibold leading-tight mb-3 dark:text-foreground">
+              Welcome, seed keeper.
+            </h1>
+            <p className="text-[#5C665C] mb-8 dark:text-muted-foreground">Use your mobile number and a password to sign in or create a simple account.</p>
 
-              <div className="flex gap-2 mb-6">
-                <select
-                  data-testid="auth-country-select"
-                  value={countryCode}
-                  onChange={(e) => setCountryCode(e.target.value)}
-                  className="h-12 rounded-xl border border-[#E1D8CD] bg-[#F9F6F0] px-3 text-[#1A1C1A] focus:ring-2 focus:ring-[#1E3F20]/40 focus:outline-none"
-                >
-                  <option value="+91">🇮🇳 +91</option>
-                  <option value="+1">🇺🇸 +1</option>
-                  <option value="+44">🇬🇧 +44</option>
-                  <option value="+61">🇦🇺 +61</option>
-                  <option value="+971">🇦🇪 +971</option>
-                  <option value="+65">🇸🇬 +65</option>
-                </select>
+            {mode === "signup" && (
+              <div className="mb-4">
                 <Input
-                  data-testid="auth-mobile-input"
-                  type="tel"
-                  inputMode="numeric"
-                  placeholder="Mobile number"
-                  value={mobile}
-                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
-                  onKeyDown={(e) => e.key === "Enter" && requestOtp()}
-                  className="h-12 rounded-xl bg-[#F9F6F0] border-[#E1D8CD] focus-visible:ring-[#1E3F20]/40"
+                  data-testid="auth-name-input"
+                  type="text"
+                  placeholder="Your name"
+                  required
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="h-12 rounded-xl bg-[#F9F6F0] border-[#E1D8CD] text-[#1A1C1A] placeholder:text-[#5C665C] focus-visible:ring-[#1E3F20]/40 dark:border-border dark:bg-card dark:text-foreground dark:placeholder:text-muted-foreground"
                 />
               </div>
+            )}
 
-              <Button
-                data-testid="auth-send-otp-btn"
-                onClick={requestOtp}
-                disabled={loading}
-                className="w-full h-12 rounded-full bg-[#1E3F20] hover:bg-[#12291a] text-[#F9F6F0] gap-2"
-              >
-                {loading ? "Sending…" : "Send OTP"} <ArrowRight size={16} />
-              </Button>
-
-              <p className="text-xs text-[#5C665C] mt-6 leading-relaxed">
-                By continuing you agree to our community values: share generously, protect native varieties, be honest about seed provenance.
-              </p>{/* */}
+            <div className="mb-4">
+              <Input
+                data-testid="auth-mobile-input"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="Mobile number"
+                required
+                autoComplete="tel"
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
+                onKeyDown={(e) => e.key === "Enter" && submit()}
+                className="h-12 rounded-xl bg-[#F9F6F0] border-[#E1D8CD] text-[#1A1C1A] placeholder:text-[#5C665C] focus-visible:ring-[#1E3F20]/40 dark:border-border dark:bg-card dark:text-foreground dark:placeholder:text-muted-foreground"
+              />
             </div>
-          )}
 
-          {step === "otp" && (
-            <div>
-              <div className="text-xs uppercase tracking-[0.25em] font-bold text-[#C05A3C] mb-4">Verify</div>
-              <h1 className="font-heading text-4xl text-[#1E3F20] font-semibold mb-3">Enter the code</h1>
-              <p className="text-[#5C665C] mb-2">Sent to <span className="font-mono text-[#1E3F20]">{fullMobile}</span></p>
-              {devOtp && (
-                <div data-testid="auth-dev-otp" className="mb-6 rounded-xl bg-[#F2EBE3] border border-[#E1D8CD] p-3 text-sm">
-                  <span className="text-[#5C665C]">Demo OTP: </span>
-                  <span className="font-mono font-bold text-[#C05A3C]">{devOtp}</span>
-                </div>
-              )}
-
-              <div className="mb-6 flex justify-center">
-                <InputOTP maxLength={6} value={otp} onChange={setOtp} data-testid="auth-otp-input">
-                  <InputOTPGroup>
-                    {[0, 1, 2, 3, 4, 5].map((i) => (
-                      <InputOTPSlot key={i} index={i} className="border-[#E1D8CD] bg-[#F9F6F0] text-[#1E3F20] font-heading text-lg w-11 h-12" />
-                    ))}
-                  </InputOTPGroup>
-                </InputOTP>
+            <div className="mb-4">
+              <div className="relative">
+                <Input
+                  data-testid="auth-password-input"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Password"
+                  required
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && submit()}
+                  className="h-12 rounded-xl bg-[#F9F6F0] border-[#E1D8CD] pr-12 text-[#1A1C1A] placeholder:text-[#5C665C] focus-visible:ring-[#1E3F20]/40 dark:border-border dark:bg-card dark:text-foreground dark:placeholder:text-muted-foreground"
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C665C] hover:text-[#1E3F20] dark:text-muted-foreground dark:hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
-
-              <Button
-                data-testid="auth-verify-otp-btn"
-                onClick={verifyOtp}
-                disabled={loading || otp.length !== 6}
-                className="w-full h-12 rounded-full bg-[#1E3F20] hover:bg-[#12291a] text-[#F9F6F0] gap-2"
-              >
-                {loading ? "Verifying…" : "Verify & Continue"} <ArrowRight size={16} />
-              </Button>
-
-              <button
-                onClick={() => { setStep("phone"); setOtp(""); setDevOtp(""); }}
-                data-testid="auth-change-number-btn"
-                className="w-full text-center text-sm text-[#5C665C] hover:text-[#1E3F20] mt-4"
-              >
-                ← Change number
-              </button>
             </div>
-          )}
+
+            <Button
+              data-testid="auth-submit-btn"
+              onClick={submit}
+              disabled={loading}
+              className="w-full h-12 rounded-full bg-[#1E3F20] hover:bg-[#12291a] text-[#F9F6F0] gap-2"
+            >
+              {loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"} <ArrowRight size={16} />
+            </Button>
+
+            <button
+              onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+              className="w-full text-center text-sm text-[#5C665C] hover:text-[#1E3F20] mt-4 dark:text-muted-foreground dark:hover:text-foreground"
+            >
+              {mode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
+            </button>
+
+            <p className="text-xs text-[#5C665C] mt-6 leading-relaxed dark:text-muted-foreground">
+              By continuing you agree to our community values: share generously, protect native varieties, be honest about seed provenance.
+            </p>
+          </div>
         </div>
       </div>
     </div>

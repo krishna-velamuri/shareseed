@@ -71,6 +71,15 @@ class TestOTP:
         assert user_a["token"]
         assert user_a["user"]["mobile"] == user_a["mobile"]
 
+    def test_admin_demo_credentials(self):
+        r = requests.post(f"{API}/auth/request-otp", json={"mobile": "9071315222"})
+        assert r.status_code == 200, r.text
+        assert r.json()["otp"] == "666666"
+        r2 = requests.post(f"{API}/auth/verify-otp", json={"mobile": "9071315222", "otp": "666666"})
+        assert r2.status_code == 200, r2.text
+        assert r2.json()["user"]["mobile"] == "+919071315222"
+        assert r2.json()["user"]["name"] == "Admin"
+
     def test_verify_without_request_fails(self):
         mob = _unique_mobile()
         r = requests.post(f"{API}/auth/verify-otp", json={"mobile": mob, "otp": "123456"})

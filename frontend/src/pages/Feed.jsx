@@ -44,7 +44,7 @@ export default function Feed() {
           placeholder="Search seed name, variety, or description…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="h-12 rounded-xl bg-[#F2EBE3] border-[#E1D8CD] text-[#1A1C1A] placeholder:text-[#5C665C]/70 focus-visible:ring-[#1E3F20]/40"
+          className="h-12 rounded-xl bg-[#F2EBE3] border-[#E1D8CD] text-[#1A1C1A] placeholder:text-[#ffffff]/70 focus-visible:ring-[#1E3F20]/40"
         />
       </div>
 

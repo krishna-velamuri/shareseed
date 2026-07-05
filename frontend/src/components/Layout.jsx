@@ -3,6 +3,7 @@ import { Sprout, Search, Trophy, Heart, User, Plus, LogOut, Mail, Info } from "l
 import { useAuth } from "../context/AuthContext";
 import { Button } from "./ui/button";
 import Avatar from "./Avatar";
+import ThemeToggle from "./ThemeToggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,15 +25,15 @@ export default function Layout() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-[#F9F6F0] text-[#1A1C1A]">
+    <div className="min-h-screen bg-[#F9F6F0] text-[#1A1C1A] transition-colors duration-300 dark:bg-background dark:text-foreground">
       {/* Top bar */}
-      <header className="sticky top-0 z-40 border-b border-[#E1D8CD] bg-[#F9F6F0]/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-[#E1D8CD] bg-[#F9F6F0]/90 backdrop-blur-xl dark:border-border dark:bg-background/90">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2" data-testid="brand-home">
-            <div className="w-9 h-9 rounded-full bg-[#1E3F20] text-[#F9F6F0] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-full bg-[#1E3F20] text-[#F9F6F0] flex items-center justify-center dark:bg-primary dark:text-primary-foreground">
               <Sprout size={18} strokeWidth={2.2} />
             </div>
-            <div className="font-heading text-2xl font-semibold tracking-tight text-[#1E3F20]">
+            <div className="font-heading text-2xl font-semibold tracking-tight text-[#1E3F20] dark:text-foreground">
               ShareSeed
             </div>
           </Link>
@@ -69,6 +70,7 @@ export default function Layout() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {user ? (
               <>
                 <Button
@@ -87,7 +89,7 @@ export default function Layout() {
                       <Avatar user={user} size={40} testId="header-avatar" />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 bg-[#F9F6F0] border-[#E1D8CD]">
+                  <DropdownMenuContent align="end" className="w-56 bg-[#F9F6F0] border-[#E1D8CD] dark:border-border dark:bg-card">
                     <DropdownMenuLabel className="font-heading">
                       {user.name || "Seed Keeper"}
                       <div className="text-xs text-[#5C665C] font-normal font-sans">{user.mobile}</div>
@@ -130,7 +132,7 @@ export default function Layout() {
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#E1D8CD] bg-[#F9F6F0]/90 backdrop-blur-xl">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#E1D8CD] bg-[#F9F6F0]/90 backdrop-blur-xl dark:border-border dark:bg-background/90">
         <div className="flex items-center justify-around h-16">
           {nav.map((n) => (
             <NavLink

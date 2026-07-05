@@ -11,6 +11,7 @@ body {
     -moz-osx-font-smoothing: grayscale;
     background: #F9F6F0;
     color: #1A1C1A;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .font-heading { font-family: 'Spectral', Georgia, serif; }
@@ -38,13 +39,45 @@ body {
         --ring: 124 35% 18%;
         --radius: 0.75rem;
     }
+
+    .dark {
+        --background: 150 10% 9%;
+        --foreground: 40 20% 94%;
+        --card: 150 12% 14%;
+        --card-foreground: 40 20% 94%;
+        --popover: 150 12% 14%;
+        --popover-foreground: 40 20% 94%;
+        --primary: 123 30% 44%;
+        --primary-foreground: 150 15% 10%;
+        --secondary: 145 18% 24%;
+        --secondary-foreground: 40 20% 94%;
+        --muted: 150 10% 16%;
+        --muted-foreground: 40 15% 78%;
+        --accent: 14 54% 58%;
+        --accent-foreground: 150 15% 10%;
+        --destructive: 0 84.2% 60.2%;
+        --destructive-foreground: 0 0% 98%;
+        --border: 150 8% 22%;
+        --input: 150 8% 22%;
+        --ring: 123 30% 44%;
+    }
 }
 
 @layer base {
     * { @apply border-border; }
-    body { @apply bg-background text-foreground; }
+    body { @apply bg-background text-foreground transition-colors duration-300; }
     h1, h2, h3, h4 { font-family: 'Spectral', Georgia, serif; letter-spacing: -0.01em; }
 }
+
+.dark .bg-\[\#F9F6F0\] { background-color: hsl(var(--card)) !important; }
+.dark .bg-\[\#F2EBE3\] { background-color: hsl(var(--muted)) !important; }
+.dark .text-\[\#1A1C1A\] { color: hsl(var(--foreground)) !important; }
+.dark .text-\[\#1E3F20\] { color: hsl(var(--foreground)) !important; }
+.dark .text-\[\#3A5A40\] { color: hsl(var(--muted-foreground)) !important; }
+.dark .text-\[\#5C665C\] { color: hsl(var(--muted-foreground)) !important; }
+.dark .text-\[\#C05A3C\] { color: hsl(var(--accent)) !important; }
+.dark .border-\[\#E1D8CD\] { border-color: hsl(var(--border)) !important; }
+.dark .bg-\[\#1E3F20\] { background-color: hsl(var(--primary)) !important; }
 
 /* Subtle grain texture overlay */
 .grain-bg {
